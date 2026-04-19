@@ -1,0 +1,44 @@
+cat > ~/broadcast_control/README.md << 'EOF'
+# Broadcast Traffic Control using SDN (Mininet + POX)
+
+## Problem Statement
+Excessive broadcast traffic causes network congestion and degrades performance. This project implements an SDN-based solution using Mininet and the POX OpenFlow controller to detect and limit broadcast flooding by installing selective drop rules when broadcast traffic exceeds a defined threshold.
+
+## Topology
+- 2 OVS Switches: s1, s2
+- 4 Hosts: h1=10.0.0.1, h2=10.0.0.2, h3=10.0.0.3, h4=10.0.0.4
+- h1, h2 connected to s1 | h3, h4 connected to s2 | s1 linked to s2
+
+## Setup
+```bash
+sudo apt install mininet
+git clone https://github.com/noxrepo/pox.git
+cp broadcast_controller.py ~/pox/pox/forwarding/
+```
+
+## Execution
+Terminal 1:
+```bash
+cd ~/pox && python3 pox.py log.level --DEBUG forwarding.broadcast_controller
+```
+Terminal 2:
+```bash
+sudo python3 topology.py
+```
+
+## Expected Output
+- Normal traffic: 0% packet loss (pingall 12/12 received)
+- Broadcast flood: 100% packet loss after controller blocks at count=11
+- Flow rules installed with priority=50, idle_timeout=30s
+- Drop rule installed with priority=100, idle_timeout=10s when flood detected
+
+## Test Results
+- Latency: avg 10.832ms (h1 to h2)
+- Throughput: 107 Gbits/sec (iperf h1 to h3)
+- Broadcast blocked at count=11, 50 packets dropped
+
+## References
+- Mininet: http://mininet.org
+- POX Controller: https://github.com/noxrepo/pox
+- OpenFlow 1.0: https://opennetworking.org
+EOF# Broadcast Traffic Control using SDN (Mininet + POX)
