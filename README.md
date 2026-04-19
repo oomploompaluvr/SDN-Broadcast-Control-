@@ -42,3 +42,5 @@ sudo python3 topology.py
 - POX Controller: https://github.com/noxrepo/pox
 - OpenFlow 1.0: https://opennetworking.org
 EOF# Broadcast Traffic Control using SDN (Mininet + POX)
+https://docs.google.com/document/d/1biQ6o8b1YubErGnC369LW3GVYMju0oCMNWZwn9BH0I8/edit?usp=sharing
+deliverables screenshot(o/p)
