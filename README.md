@@ -15,6 +15,17 @@ git clone https://github.com/noxrepo/pox.git
 cp broadcast_controller.py ~/pox/pox/forwarding/
 ```
 
+## System Architecture 
+* Mininet creates a virtual network (hosts + switch)
+* POX controller manages switch behavior
+* Switch sends PacketIn events to controller
+* Controller applies logic:
+  - Allows ARP traffic
+  - Detects broadcast packets
+  - Counts packets per switch
+  - Drops packets after threshold
+  - Installs flow rules using OpenFlow
+
 ## Execution
 Terminal 1:
 ```bash
@@ -25,11 +36,40 @@ Terminal 2:
 sudo python3 topology.py
 ```
 
+## Test Scenarios
+### Scenario 1 - Normal Unicast Traffic (Allowed)
+
+```bash
+Run in Mininet CLI:
+mininet> pingall
+```
+*** Results: 0% dropped (12/12 received)
+All 4 hosts can reach each other. Controller learns MAC addresses and installs flow rules.
+------------------------------------------------------------------------------------------------------------------------------
+### Scenario 2 - Broadcast Flood Attack (Blocked)
+Run in Mininet CLI:
+mininet> h1 ping -b -c 50 -i 0.01 10.0.0.255
+50 packets transmitted, 0 received, 100% packet loss
+Controller detects excessive broadcast at count=11 and installs drop rule. All subsequent broadcast packets are dropped at the switch level without reaching the controller.
+
+## Performance Observations
+- Latency: min=0.119ms, avg=10.832ms, max=51.986ms (h1 to h2, 5 pings)
+- Throughput: 107 Gbits/sec (iperf, h1 to h3, 10 seconds)
+- Flow rules installed automatically after first packet exchange
+- Broadcast drop rule expires after 10 seconds (idle_timeout) allowing recovery
+
 ## Expected Output
 - Normal traffic: 0% packet loss (pingall 12/12 received)
 - Broadcast flood: 100% packet loss after controller blocks at count=11
 - Flow rules installed with priority=50, idle_timeout=30s
 - Drop rule installed with priority=100, idle_timeout=10s when flood detected
+
+## Flow Table Evidence
+After normal traffic:
+priority=50, idle_timeout=30, in_port=s1-eth1, dl_dst=<mac>, actions=output:s1-eth2
+priority=50, idle_timeout=30, in_port=s1-eth2, dl_dst=<mac>, actions=output:s1-eth1
+After broadcast flood detected:
+priority=100, idle_timeout=10, dl_dst=ff:ff:ff:ff:ff:ff, actions=drop
 
 ## Test Results
 - Latency: avg 10.832ms (h1 to h2)
